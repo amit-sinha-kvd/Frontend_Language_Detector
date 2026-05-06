@@ -520,14 +520,7 @@
       }
 
       function showResult(data) {
-        /* 
-          Adapt field names below to match your API response.
-          Common patterns:
-            data.language / data.lang
-            data.confidence / data.score / data.probability
-            data.alternatives / data.candidates
-        */
-        const lang        = data.language || data.lang || data.detected_language || 'Unknown';
+        const lang        = data.prediction || data.language || data.lang || 'Unknown';
         const code        = data.language_code || data.code || data.iso_code || '';
         const confidence  = parseFloat(data.confidence ?? data.score ?? data.probability ?? 0);
         const pct         = confidence <= 1 ? Math.round(confidence * 100) : Math.round(confidence);
