@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LinguaScope — Language Detector</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      :root {
+        --ink: #0e0e0e;
+        --paper: #f5f0e8;
+        --cream: #ede8db;
+        --accent: #c0392b;
+        --accent2: #2c5f8a;
+        --muted: #8a8070;
+        --border: #c8bfaf;
+        --glow: rgba(192, 57, 43, 0.15);
+      }
+
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: 'DM Sans', sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 1rem 4rem;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      /* Background texture */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+          radial-gradient(ellipse at 20% 10%, rgba(192,57,43,0.06) 0%, transparent 50%),
+          radial-gradient(ellipse at 80% 90%, rgba(44,95,138,0.06) 0%, transparent 50%),
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='none'/%3E%3Ccircle cx='1' cy='1' r='0.4' fill='%23c8bfaf' opacity='0.4'/%3E%3C/svg%3E");
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .wrapper {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 720px;
+      }
+
+      /* ── Header ── */
+      header {
+        text-align: center;
+        padding: 3.5rem 0 2rem;
+      }
+
+      .logo-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .logo-icon {
+        width: 38px;
+        height: 38px;
+        background: var(--ink);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+        box-shadow: 3px 3px 0 var(--accent);
+      }
+
+      h1 {
+        font-family: 'Playfair Display', serif;
+        font-size: clamp(2rem, 6vw, 3rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        line-height: 1;
+      }
+
+      h1 em {
+        color: var(--accent);
+        font-style: italic;
+      }
+
+      .tagline {
+        font-family: 'DM Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 300;
+        color: var(--muted);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        margin-top: 0.6rem;
+      }
+
+      /* Decorative rule */
+      .rule {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 1.8rem 0;
+      }
+      .rule::before, .rule::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(to right, transparent, var(--border));
+      }
+      .rule::after { background: linear-gradient(to left, transparent, var(--border)); }
+      .rule-dot {
+        width: 6px; height: 6px;
+        background: var(--accent);
+        transform: rotate(45deg);
+        flex-shrink: 0;
+      }
+
+      /* ── Card ── */
+      .card {
+        background: #fffdf7;
+        border: 1.5px solid var(--border);
+        border-radius: 4px;
+        padding: 2rem 2rem 1.75rem;
+        box-shadow:
+          4px 4px 0 var(--cream),
+          8px 8px 0 var(--border);
+        animation: slideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      @keyframes slideUp {
+        from { opacity: 0; transform: translateY(24px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+
+      /* ── Textarea ── */
+      .input-label {
+        font-family: 'DM Mono', monospace;
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.65rem;
+      }
+
+      .input-label::before {
+        content: '';
+        width: 10px; height: 10px;
+        border: 1.5px solid var(--accent);
+        display: inline-block;
+        flex-shrink: 0;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 150px;
+        border: 1.5px solid var(--border);
+        border-radius: 3px;
+        padding: 1rem 1.1rem;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 1rem;
+        line-height: 1.65;
+        color: var(--ink);
+        background: var(--paper);
+        resize: vertical;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        outline: none;
+      }
+
+      textarea::placeholder { color: var(--border); font-style: italic; }
+
+      textarea:focus {
+        border-color: var(--accent2);
+        box-shadow: 0 0 0 3px rgba(44, 95, 138, 0.12);
+      }
+
+      .char-count {
+        text-align: right;
+        font-family: 'DM Mono', monospace;
+        font-size: 0.7rem;
+        color: var(--muted);
+        margin-top: 0.4rem;
+      }
+
+      /* ── Button ── */
+      .btn-row {
+        margin-top: 1.25rem;
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+      }
+
+      button.detect-btn {
+        background: var(--ink);
+        color: var(--paper);
+        border: 1.5px solid var(--ink);
+        border-radius: 3px;
+        padding: 0.8rem 2rem;
+        font-family: 'DM Mono', monospace;
+        font-size: 0.82rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: background 0.2s, color 0.2s, transform 0.1s, box-shadow 0.2s;
+        position: relative;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+
+      button.detect-btn::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--accent);
+        transform: translateX(-100%);
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 0;
+      }
+
+      button.detect-btn span { position: relative; z-index: 1; }
+
+      button.detect-btn:hover::after { transform: translateX(0); }
+      button.detect-btn:hover { border-color: var(--accent); }
+      button.detect-btn:active { transform: scale(0.98); }
+      button.detect-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      button.clear-btn {
+        background: transparent;
+        color: var(--muted);
+        border: 1.5px solid var(--border);
+        border-radius: 3px;
+        padding: 0.8rem 1.25rem;
+        font-family: 'DM Mono', monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.06em;
+        cursor: pointer;
+        transition: border-color 0.2s, color 0.2s;
+      }
+      button.clear-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+      /* ── Spinner ── */
+      .spinner {
+        display: inline-block;
+        width: 16px; height: 16px;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        margin-right: 0.5rem;
+        vertical-align: middle;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ── Result ── */
+      .result-section {
+        margin-top: 1.75rem;
+        animation: fadeIn 0.4s ease both;
+      }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
+
+      .result-box {
+        border: 1.5px solid var(--border);
+        border-radius: 3px;
+        padding: 1.4rem 1.5rem;
+        background: var(--cream);
+        position: relative;
+      }
+
+      .result-box.success { border-color: var(--accent2); background: #eef4fb; }
+      .result-box.error   { border-color: var(--accent);  background: #fdf0ee; }
+
+      .result-tag {
+        font-family: 'DM Mono', monospace;
+        font-size: 0.68rem;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        position: absolute;
+        top: -0.6rem;
+        left: 1rem;
+        background: inherit;
+        padding: 0 0.4rem;
+        color: var(--muted);
+      }
+      .result-box.success .result-tag { color: var(--accent2); }
+      .result-box.error   .result-tag { color: var(--accent); }
+
+      .language-name {
+        font-family: 'Playfair Display', serif;
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.1;
+        margin-bottom: 0.3rem;
+      }
+
+      .language-code {
+        font-family: 'DM Mono', monospace;
+        font-size: 0.8rem;
+        color: var(--muted);
+        letter-spacing: 0.06em;
+      }
+
+      .confidence-row {
+        margin-top: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+
+      .confidence-bar-bg {
+        flex: 1;
+        height: 6px;
+        background: var(--border);
+        border-radius: 99px;
+        overflow: hidden;
+      }
+
+      .confidence-bar-fill {
+        height: 100%;
+        background: linear-gradient(to right, var(--accent2), #4a90d9);
+        border-radius: 99px;
+        transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        width: 0%;
+      }
+
+      .confidence-pct {
+        font-family: 'DM Mono', monospace;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--accent2);
+        min-width: 3.5rem;
+        text-align: right;
+      }
+
+      .alternatives {
+        margin-top: 1.1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+      }
+
+      .alt-label {
+        font-family: 'DM Mono', monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 0.5rem;
+      }
+
+      .alt-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+
+      .chip {
+        font-family: 'DM Mono', monospace;
+        font-size: 0.72rem;
+        padding: 0.25rem 0.65rem;
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        color: var(--muted);
+        background: #fffdf7;
+      }
+
+      .error-msg {
+        font-size: 0.9rem;
+        color: var(--accent);
+        line-height: 1.5;
+      }
+
+      /* ── Footer ── */
+      footer {
+        margin-top: 2.5rem;
+        text-align: center;
+        font-family: 'DM Mono', monospace;
+        font-size: 0.68rem;
+        color: var(--border);
+        letter-spacing: 0.08em;
+      }
+
+      /* Examples */
+      .examples {
+        margin-top: 1.1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      .ex-label {
+        font-family: 'DM Mono', monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        width: 100%;
+        margin-bottom: 0.1rem;
+      }
+      .ex-chip {
+        font-size: 0.8rem;
+        padding: 0.3rem 0.75rem;
+        border: 1px dashed var(--border);
+        border-radius: 3px;
+        cursor: pointer;
+        color: var(--muted);
+        background: transparent;
+        font-family: 'DM Sans', sans-serif;
+        transition: border-color 0.15s, color 0.15s, background 0.15s;
+      }
+      .ex-chip:hover { border-color: var(--ink); color: var(--ink); background: var(--cream); }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <header>
+        <div class="logo-row">
+          <div class="logo-icon">🌐</div>
+          <h1>Lingua<em>Scope</em></h1>
+        </div>
+        <p class="tagline">Intelligent Language Detection</p>
+      </header>
+
+      <div class="rule"><div class="rule-dot"></div></div>
+
+      <div class="card">
+        <div class="input-label">Enter text to detect</div>
+        <textarea
+          id="textInput"
+          placeholder="Type or paste text in any language…"
+          oninput="updateCount()"
+        ></textarea>
+        <div class="char-count"><span id="charCount">0</span> characters</div>
+
+        <div class="examples">
+          <span class="ex-label">Try an example →</span>
+          <button class="ex-chip" onclick="fillExample('Bonjour le monde, comment ça va?')">🇫🇷 French</button>
+          <button class="ex-chip" onclick="fillExample('こんにちは、元気ですか？')">🇯🇵 Japanese</button>
+          <button class="ex-chip" onclick="fillExample('Hola, ¿cómo estás hoy?')">🇪🇸 Spanish</button>
+          <button class="ex-chip" onclick="fillExample('مرحبا، كيف حالك؟')">🇸🇦 Arabic</button>
+          <button class="ex-chip" onclick="fillExample('வணக்கம், நலமா?')">🇮🇳 Tamil</button>
+        </div>
+
+        <div class="btn-row">
+          <button class="detect-btn" id="detectBtn" onclick="detectLanguage()">
+            <span id="btnText">Detect Language</span>
+          </button>
+          <button class="clear-btn" onclick="clearAll()">Clear</button>
+        </div>
+
+        <div id="resultSection" class="result-section" style="display:none;"></div>
+      </div>
+
+      <footer>LinguaScope · Powered by your backend API · Replace API_URL in source</footer>
+    </div>
+
+    <script>
+      const API_URL = 'https://backend-language-detector.onrender.com'; // ← Replace with your Render link, e.g. https://myapp.onrender.com
+
+      function updateCount() {
+        const len = document.getElementById('textInput').value.length;
+        document.getElementById('charCount').textContent = len;
+      }
+
+      function fillExample(text) {
+        document.getElementById('textInput').value = text;
+        updateCount();
+        document.getElementById('resultSection').style.display = 'none';
+      }
+
+      function clearAll() {
+        document.getElementById('textInput').value = '';
+        updateCount();
+        document.getElementById('resultSection').style.display = 'none';
+      }
+
+      async function detectLanguage() {
+        const text = document.getElementById('textInput').value.trim();
+        if (!text) {
+          showError('Please enter some text first.');
+          return;
+        }
+
+        const btn = document.getElementById('detectBtn');
+        const btnText = document.getElementById('btnText');
+        btn.disabled = true;
+        btnText.innerHTML = '<span class="spinner"></span>Detecting…';
+
+        try {
+          const response = await fetch(`${API_URL}/predict`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+
+          if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || errData.message || `Server error: ${response.status}`);
+          }
+
+          const data = await response.json();
+          showResult(data);
+        } catch (err) {
+          showError(err.message || 'Failed to reach the API. Check the API_URL.');
+        } finally {
+          btn.disabled = false;
+          btnText.textContent = 'Detect Language';
+        }
+      }
+
+      function showResult(data) {
+        /* 
+          Adapt field names below to match your API response.
+          Common patterns:
+            data.language / data.lang
+            data.confidence / data.score / data.probability
+            data.alternatives / data.candidates
+        */
+        const lang        = data.language || data.lang || data.detected_language || 'Unknown';
+        const code        = data.language_code || data.code || data.iso_code || '';
+        const confidence  = parseFloat(data.confidence ?? data.score ?? data.probability ?? 0);
+        const pct         = confidence <= 1 ? Math.round(confidence * 100) : Math.round(confidence);
+        const alternatives = data.alternatives || data.candidates || [];
+
+        let altHTML = '';
+        if (alternatives.length) {
+          const chips = alternatives.slice(0, 5).map(a => {
+            const n = a.language || a.lang || a.name || a;
+            const p = a.confidence != null ? ` (${Math.round((a.confidence <= 1 ? a.confidence * 100 : a.confidence))}%)` : '';
+            return `<span class="chip">${n}${p}</span>`;
+          }).join('');
+          altHTML = `
+            <div class="alternatives">
+              <div class="alt-label">Other possibilities</div>
+              <div class="alt-chips">${chips}</div>
+            </div>`;
+        }
+
+        const section = document.getElementById('resultSection');
+        section.style.display = 'block';
+        section.innerHTML = `
+          <div class="result-box success">
+            <span class="result-tag">Detected Language</span>
+            <div class="language-name">${escapeHtml(lang)}</div>
+            ${code ? `<div class="language-code">${escapeHtml(code.toUpperCase())}</div>` : ''}
+            ${pct ? `
+            <div class="confidence-row">
+              <div class="confidence-bar-bg">
+                <div class="confidence-bar-fill" id="confBar"></div>
+              </div>
+              <div class="confidence-pct">${pct}%</div>
+            </div>` : ''}
+            ${altHTML}
+          </div>`;
+
+        // Animate bar
+        if (pct) {
+          requestAnimationFrame(() => {
+            setTimeout(() => {
+              const bar = document.getElementById('confBar');
+              if (bar) bar.style.width = pct + '%';
+            }, 50);
+          });
+        }
+
+        section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function showError(msg) {
+        const section = document.getElementById('resultSection');
+        section.style.display = 'block';
+        section.innerHTML = `
+          <div class="result-box error">
+            <span class="result-tag">Error</span>
+            <div class="error-msg">⚠ ${escapeHtml(msg)}</div>
+          </div>`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+    </script>
+  </body>
+</html>
